@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>QUANTUM ADVENTURE: ผจญภัยโลกควอนตัม</title>
+<meta name="claude:search" content="เกม 2D platformer การศึกษาฟิสิกส์เรื่องทวิภาวะของคลื่นและอนุภาค ควบคุมนักสำรวจอวกาศ เก็บคริสตัลพลังงาน ผ่าน 5 ด่าน ตอบคำถามที่ประตู เล่นได้ทั้งมือถือและคอมพิวเตอร์ สไตล์การ์ตูนอวกาศนีออน คล้ายเกมมาริโอ้">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0a0e2e;--panel:#171e55;--ink:#eef2ff;--c1:#4ff0ff;--c2:#ff7ad9;--c3:#ffd84f;--ok:#52f59a;--bad:#ff6b6b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+#app{height:100%;max-width:960px;margin:auto;display:flex;flex-direction:column}
+#hud{display:flex;gap:8px;align-items:center;padding:8px 10px;font-weight:700;font-size:15px}
+#hud span{background:var(--panel);border:1px solid #3a46a0;border-radius:12px;padding:4px 10px;white-space:nowrap}
+#hl{flex:1;overflow:hidden;text-overflow:ellipsis}
+#bm{background:var(--panel);border:1px solid #3a46a0;border-radius:12px;font-size:16px;padding:4px 8px;color:var(--ink)}
+#stage{flex:1;min-height:0;position:relative;display:flex;align-items:center}
+canvas{width:100%;height:100%;object-fit:contain;display:block}
+#toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--c1);border-radius:14px;padding:6px 14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;font-size:14px}
+#ctrl{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 14px;gap:10px}
+#ctrl div{display:flex;gap:12px}
+#ctrl button{width:76px;height:76px;border-radius:50%;border:3px solid var(--c1);background:#1d2778;color:var(--ink);font-size:30px;touch-action:none;box-shadow:0 4px 0 #0c1250}
+#ctrl button:active{transform:translateY(3px);box-shadow:none;background:#2c3aa8}
+#bj{border-color:var(--c2)!important}
+#ov{position:fixed;inset:0;background:#050820dd;display:none;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px))}
+.pn{width:100%;max-width:480px;max-height:100%;overflow:auto;background:var(--panel);border:2px solid var(--c1);border-radius:22px;padding:20px;box-shadow:0 0 30px #4ff0ff55;text-align:center;line-height:1.5}
+.pn h1{margin:0;font-size:34px;line-height:1.1;letter-spacing:1px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pn h2{margin:0 0 8px;font-size:22px}
+.pn p{margin:8px 0}
+.sub{font-size:19px;font-weight:700;color:var(--c3)}
+.formula{display:inline-block;background:#0a1040;border:1px dashed var(--c1);border-radius:10px;padding:4px 12px;font-weight:700;color:var(--c1)}
+.btn{margin-top:12px;font:inherit;font-weight:800;font-size:18px;color:#08103a;background:linear-gradient(90deg,var(--c1),var(--ok));border:0;border-radius:16px;padding:12px 26px;box-shadow:0 4px 0 #1a8a90}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.op{display:block;width:100%;margin-top:9px;font:inherit;font-size:16px;text-align:left;color:var(--ink);background:#222c80;border:2px solid #4452c8;border-radius:14px;padding:11px 14px}
+.op:disabled{opacity:.9}
+.op.good{background:#14733f;border-color:var(--ok)}
+.op.bad{background:#7a2330;border-color:var(--bad);opacity:.6}
+.q{font-size:18px;font-weight:700}
+.okt{color:var(--ok);font-weight:800}.badt{color:var(--bad);font-weight:800}
+.note{font-size:14px;color:#b9c3ff;text-align:left}
+ul.r{text-align:left;padding-left:20px;font-size:15px;margin:8px 0}
+@media (max-height:520px){#ctrl button{width:60px;height:60px;font-size:24px}.pn h1{font-size:26px}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud"><span id="hl"></span><span id="hc"></span><span id="hs"></span><button id="bm" aria-label="เสียง">🔊</button></div>
+  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div></div>
+  <div id="ctrl"><div><button id="bl" aria-label="เดินซ้าย">◀</button><button id="br" aria-label="เดินขวา">▶</button></div><button id="bj" aria-label="กระโดด">▲</button></div>
+</div>
+<div id="ov"><div class="pn" id="pn"></div></div>
+<script>
+const $=i=>document.getElementById(i),cv=$('cv'),ctx=cv.getContext('2d'),W=640,H=400;
+ctx.scale(1.5,1.5);
+const G=(x,w)=>[x,360,w,40],F=(x,y,w)=>[x,y,w,16],S=(x,w)=>[x,344,w];
+const L=[
+{n:'ด่านที่ 1: โลกแห่งคลื่น',w:1800,b:['#12307a','#3b86c4'],wc:'#8ff',wl:60,am:22,pt:0,sl:0,
+ p:[G(0,500),G(600,400),G(1100,700),F(300,280,100),F(700,260,120),F(900,200,100)],c:[[350,240],[760,220],[1250,320]],s:[S(1350,48)],d:1700,
+ t:'คลื่นมีสมบัติการสะท้อน การหักเห การแทรกสอด และการเลี้ยวเบน ความเร็วคลื่นหาได้จาก v = fλ เมื่อ f คือความถี่ และ λ คือความยาวคลื่น',f:'v = fλ',
+ q:{q:'ระยะระหว่างสันคลื่นที่อยู่ติดกันสองสัน เรียกว่าอะไร',o:['ความยาวคลื่น','แอมพลิจูด','ความถี่'],a:0,e:'ระยะระหว่างสันคลื่นติดกันคือความยาวคลื่น (λ) ส่วนแอมพลิจูดคือการกระจัดสูงสุดจากแนวสมดุล และความถี่คือจำนวนรอบต่อวินาที'}},
+{n:'ด่านที่ 2: พลังงานโฟตอน',w:2000,b:['#3a1068','#a8409e'],wc:'#ffd84f',wl:90,am:10,pt:1,sl:0,
+ p:[G(0,400),G(500,300),G(900,300),G(1300,700),F(250,270,110),F(560,260,110),F(950,250,100),F(1100,170,100),F(1450,270,120)],c:[[290,230],[1140,130],[1490,230]],s:[S(650,48),S(1600,64)],d:1900,
+ t:'แสงประกอบด้วยก้อนพลังงานเรียกว่าโฟตอน แต่ละโฟตอนมีพลังงาน E = hf โดย h = 6.63×10⁻³⁴ J·s (ค่าคงตัวของพลังค์) ปรากฏการณ์โฟโตอิเล็กทริกอธิบายได้ด้วยแนวคิดนี้',f:'E = hf',
+ q:{q:'เมื่อแสงมีความถี่สูงขึ้น พลังงานของแต่ละโฟตอนจะเป็นอย่างไร',o:['เพิ่มขึ้น','ลดลง','เท่าเดิม'],a:0,e:'จาก E = hf พลังงานโฟตอนแปรผันตรงกับความถี่ ความถี่สูงขึ้นพลังงานต่อโฟตอนก็มากขึ้น (ความเข้มแสงเพียงบอกจำนวนโฟตอน)'}},
+{n:'ด่านที่ 3: การทดลองช่องคู่',w:2200,b:['#0b3d3a','#2a9d8f'],wc:'#fff',wl:70,am:8,pt:0,sl:1,
+ p:[G(0,350),G(450,250),G(800,250),G(1150,250),G(1500,700),F(200,270,100),F(520,250,100),F(860,240,100),F(1000,160,90),F(1200,260,100),F(1650,260,110),F(1850,180,100)],c:[[230,230],[1030,120],[1880,140]],s:[S(560,48),S(1550,48)],d:2100,
+ t:'ในการทดลองช่องคู่ของยัง แสงผ่านช่องแคบสองช่องแล้วเกิดแถบสว่างและแถบมืดสลับกันบนฉาก เพราะคลื่นแทรกสอดกัน แสดงว่าแสงมีสมบัติของคลื่น',f:'แถบสว่าง = เสริมกัน, แถบมืด = หักล้างกัน',
+ q:{q:'แถบสว่างและแถบมืดสลับกันบนฉากในการทดลองช่องคู่ เกิดจากปรากฏการณ์ใด',o:['การแทรกสอดของคลื่น','การสะท้อนกลับหมด','การแตกตัวเป็นไอออน'],a:0,e:'คลื่นจากสองช่องมาพบกัน ถ้าเฟสตรงกันจะเสริมกันเป็นแถบสว่าง ถ้าเฟสตรงข้ามจะหักล้างกันเป็นแถบมืด'}},
+{n:'ด่านที่ 4: คลื่นสสาร',w:2200,b:['#4a1a1a','#d9772b'],wc:'#aff',wl:35,am:14,pt:1,sl:0,
+ p:[G(0,300),G(410,200),G(720,200),G(1030,200),G(1340,860),F(150,260,100),F(480,240,100),F(800,230,90),F(930,150,90),F(1100,250,100),F(1500,260,100),F(1700,180,100),F(1900,260,100)],c:[[180,220],[960,110],[1730,140]],s:[S(540,48),S(1450,64),S(1800,48)],d:2100,
+ t:'เดอบรอยล์เสนอว่าอนุภาคก็มีสมบัติคลื่น โดยมีความยาวคลื่น λ = h/p = h/mv เมื่อ p คือโมเมนตัม เช่น อิเล็กตรอนเกิดการเลี้ยวเบนและแทรกสอดได้',f:'λ = h/p',
+ q:{q:'ตามสมการเดอบรอยล์ λ = h/p ถ้าอนุภาคมีโมเมนตัมมากขึ้น ความยาวคลื่นของมันจะเป็นอย่างไร',o:['ลดลง','เพิ่มขึ้น','เท่าเดิม'],a:0,e:'λ แปรผกผันกับ p โมเมนตัมมากขึ้นความยาวคลื่นจึงสั้นลง วัตถุขนาดใหญ่มีโมเมนตัมมาก λ จึงสั้นจนแทบสังเกตสมบัติคลื่นไม่ได้'}},
+{n:'ด่านที่ 5: สุดยอดควอนตัม',w:2500,b:['#1b1148','#6a3de8'],wc:'#ff9be8',wl:50,am:18,pt:1,sl:1,
+ p:[G(0,300),G(410,200),G(720,150),G(980,150),G(1240,150),G(1500,1000),F(150,260,100),F(470,250,100),F(740,240,90),F(880,160,90),F(1010,250,90),F(1330,260,80),F(1260,170,100),F(1650,260,100),F(1850,190,100),F(2050,260,100)],c:[[180,220],[900,120],[1290,130]],s:[S(530,48),S(1700,64),S(2000,48),S(2200,48)],d:2400,
+ t:'แสงและอนุภาคอย่างอิเล็กตรอนแสดงได้ทั้งสมบัติคลื่นและอนุภาค ขึ้นกับการทดลอง: การแทรกสอดแสดงสมบัติคลื่น ส่วนโฟโตอิเล็กทริกแสดงสมบัติอนุภาค',f:'คลื่น ⇄ อนุภาค',
+ q:{q:'ทวิภาวะของคลื่นและอนุภาค หมายถึงข้อใด',o:['สิ่งเดียวกัน เช่น แสงหรืออิเล็กตรอน แสดงได้ทั้งสมบัติคลื่นและสมบัติอนุภาค ขึ้นกับการทดลอง','แสงเป็นคลื่นเท่านั้น ส่วนอิเล็กตรอนเป็นอนุภาคเท่านั้น','คลื่นกลายเป็นอนุภาคถาวรเมื่อถูกวัดครั้งเดียว'],a:0,e:'ทวิภาวะคือการที่แสงและอนุภาคมีทั้งสองสมบัติ การทดลองแบบแทรกสอดเผยสมบัติคลื่น ส่วนการทดลองแบบโฟโตอิเล็กทริกเผยสมบัติอนุภาค'}}
+];
+const Q2=[{q:'คลื่นความถี่ 5 Hz มีความยาวคลื่น 2 m ความเร็วคลื่นเท่าใด',o:['10 m/s','2.5 m/s','7 m/s'],a:0,e:'v = fλ = 5 × 2 = 10 m/s'},{q:'ปรากฏการณ์โฟโตอิเล็กทริกสนับสนุนว่าแสงมีสมบัติแบบใด',o:['เป็นอนุภาค (โฟตอน)','เป็นคลื่นต่อเนื่องเท่านั้น','เป็นการเลี้ยวเบนเท่านั้น'],a:0,e:'แสงถ่ายโอนพลังงานเป็นก้อน (โฟตอน) ถ้าโฟตอนมีพลังงานมากกว่าฟังก์ชันงาน อิเล็กตรอนจึงหลุดออกจากผิวโลหะได้ทันที'},{q:'ยิงอิเล็กตรอนผ่านช่องคู่ทีละตัว เมื่อยิงมากพอ บนฉากจะเกิดอะไรขึ้น',o:['เกิดแถบแทรกสอดสว่างและมืดสลับกัน','เกิดจุดเป็นสองกลุ่มหลังช่องทั้งสองเท่านั้น','ไม่เกิดรอยใดเลย'],a:0,e:'อิเล็กตรอนแต่ละตัวตกเป็นจุด แต่เมื่อสะสมมากพอจะเห็นแถบแทรกสอด แสดงว่าอิเล็กตรอนมีสมบัติคลื่นด้วย'},{q:'เหตุใดรถยนต์ที่ผ่านช่องประตูจึงไม่เลี้ยวเบนให้เห็นเหมือนคลื่น',o:['ความยาวคลื่นเดอบรอยล์ของรถสั้นมากเมื่อเทียบกับช่อง','รถไม่มีมวล','รถไม่มีโมเมนตัม'],a:0,e:'รถมีมวลและโมเมนตัมมาก ตาม λ = h/p ความยาวคลื่นจึงสั้นมาก (ประมาณ 10⁻³⁸ เมตร) จนสังเกตการเลี้ยวเบนไม่ได้'},{q:'การทดลองใดแสดงสมบัติความเป็นอนุภาคของแสงได้ชัดเจน',o:['ปรากฏการณ์โฟโตอิเล็กทริก','การทดลองช่องคู่ของยัง','การเลี้ยวเบนผ่านช่องเดี่ยว'],a:0,e:'โฟโตอิเล็กทริกอธิบายด้วยโฟตอนที่มีพลังงานเป็นก้อน ส่วนช่องคู่และการเลี้ยวเบนแสดงสมบัติคลื่น'}];
+L.forEach((l,n)=>{l.q=[l.q,Q2[n]];l.ck=l.d;let x=l.w;l.p.push(G(x,260));x+=260;
+ for(let i=0;i<3+(n>>1);i++){x+=110;const gw=240+(i%2)*80;l.p.push(G(x,gw),F(x+30,270,90));if(i==1)l.c[2]=[x+75,230];if(i%2==0)l.s.push(S(x+150,48));x+=gw}
+ x+=110;l.p.push(G(x,500));l.d=x+420;l.w=x+500;
+ l.e=l.p.filter((p,i)=>p[3]==40&&p[2]>=240&&p[0]>300&&(n>1||i%2==0)).map((p,i)=>({x:p[0]+p[2]/2,min:p[0]+8,max:p[0]+p[2]-36,v:(i%2?1:-1)*(.8+n*.15),y:332,d:0}))});
+let S_='start',li=0,qi=0,lv,cr,ncr,score=0,T=0,cam=0,ps=[],ord=[],M=0,tt,AC,flash=0;
+const K={l:0,r:0,j:0},P={x:40,y:300,w:24,h:32,vx:0,vy:0,on:0,f:1};
+const hit=(a,b)=>a.x<b[0]+b[2]&&a.x+a.w>b[0]&&a.y<b[1]+b[3]&&a.y+a.h>b[1];
+
+function snd(t){if(M)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const D={c:[[880,0],[1175,.07],[1568,.14]],j:[[330,0],[520,.07]],x:[[220,0],[150,.12],[100,.24]],ok:[[523,0],[659,.1],[784,.2],[1047,.3]],no:[[260,0],[190,.13]],u:[[600,0],[900,.1]],st:[[300,0],[450,.06],[700,.12]]}[t];
+ D.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+d;o.type=(t=='x'||t=='no')?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.13,s);g.gain.exponentialRampToValueAtTime(.001,s+.16);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+.17)})}catch(e){}}
+function tn(f,t,ty,v){const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+t);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+t)}
+let mi,ms=0;function music(){if(mi)return;mi=setInterval(()=>{if(M||!AC||S_==='start'||document.hidden)return;try{const s=ms++,r=[220,247,196,262,233][li]*((s>>4)&1?1.25:1),a=[0,4,7,12,7,4,9,5][s%8];tn(r*2**(a/12),.35,'triangle',.05);if(s%4==0)tn(r/2,.5,'sine',.08);if(s%2)tn(r*4,.08,'square',.012)}catch(e){}},240)}
+function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1800)}
+function hud(){$('hl').textContent=lv?lv.n:'QUANTUM ADVENTURE';$('hc').textContent='💎 '+(ncr||0)+'/3';$('hs').textContent='⭐ '+score}
+function show(h){$('pn').innerHTML=h;$('ov').style.display='flex';K.l=K.r=K.j=0}
+function hide(){$('ov').style.display='none'}
+
+function menu(){S_='start';lv=null;hud();show('<h1>QUANTUM ADVENTURE</h1><p class="sub">ผจญภัยโลกควอนตัม</p><p>ช่วยนักสำรวจอวกาศเก็บคริสตัลพลังงาน แล้วเรียนรู้ทวิภาวะของคลื่นและอนุภาคผ่าน 5 ด่าน</p><p class="note">คีย์บอร์ด: ← → หรือ A D เดิน, ลูกศรขึ้น W หรือ Space กระโดด<br>มือถือ: ใช้ปุ่มบนหน้าจอ</p><button class="btn" onclick="score=0;startLevel(0)">▶ เริ่มเกม</button>')}
+function respawn(){P.x=lv.sx;P.y=300;P.vx=P.vy=0;P.f=1}
+function startLevel(i){li=i;lv=L[i];lv.sx=40;qi=0;lv.e.forEach(e=>e.d=0);cr=lv.c.map(([x,y])=>({x,y,g:0}));ncr=0;respawn();hud();S_='lesson';snd('u');music();
+ show(`<h2>${lv.n}</h2><p>${lv.t}</p><p><span class="formula">${lv.f}</span></p><p class="note">เก็บคริสตัลให้ครบ 3 ชิ้นเพื่อปลดล็อกประตู กระโดดเหยียบศัตรูเพื่อกำจัด ผ่านธงเพื่อบันทึกจุดเริ่มใหม่ และมีคำถาม 2 ข้อที่ประตู</p><button class="btn" onclick="hide();S_='play'">เริ่มด่าน ▶</button>`)}
+function quiz(){S_='quiz';const q=lv.q[qi];ord=[0,1,2].sort(()=>Math.random()-.5);snd('u');
+ show(`<h2>❓ คำถามฟิสิกส์ ${qi+1}/${lv.q.length}</h2><p class="q">${q.q}</p>`+ord.map(i=>`<button class="op" id="o${i}" onclick="ans(${i})">${q.o[i]}</button>`).join('')+'<div id="fb"></div>')}
+function ans(i){const q=lv.q[qi],fb=$('fb'),b=$('o'+i);
+ if(i==q.a){score+=20;hud();snd('ok');ord.forEach(k=>$('o'+k).disabled=true);b.classList.add('good');
+  fb.innerHTML=`<p class="okt">✅ ถูกต้อง! +20 คะแนน</p><p class="note">${q.e}</p><button class="btn" onclick="nextL()">${qi<lv.q.length-1?'ข้อต่อไป ▶':li==4?'ดูผลลัพธ์ 🏆':'ด่านต่อไป ▶'}</button>`}
+ else{snd('no');b.disabled=true;b.classList.add('bad');fb.innerHTML=`<p class="badt">❌ ยังไม่ถูก ลองเลือกใหม่อีกครั้ง</p><p class="note">ทบทวน: ${lv.t}</p>`}}
+function nextL(){if(qi<lv.q.length-1){qi++;quiz()}else li==4?win():startLevel(li+1)}
+function win(){S_='win';snd('ok');hud();show(`<h1>🎉 ภารกิจสำเร็จ!</h1><p class="sub">คุณคือนักสำรวจควอนตัมตัวจริง</p><p style="font-size:30px;font-weight:800">คะแนนรวม ⭐ ${score} / 350</p><ul class="r"><li>คลื่น: v = fλ</li><li>โฟตอน: E = hf</li><li>ช่องคู่: แสงแทรกสอดได้ จึงมีสมบัติคลื่น</li><li>เดอบรอยล์: λ = h/p</li><li>ทวิภาวะ: ทั้งคลื่นและอนุภาค ขึ้นกับการทดลอง</li></ul><button class="btn" onclick="score=0;startLevel(0)">↻ เล่นอีกครั้ง</button>`)}
+function die(){snd('x');flash=12;respawn();toast('พลาดแล้ว! กลับไปจุดเช็กพอยต์ (คริสตัลที่เก็บแล้วยังอยู่)')}
+function burst(x,y){for(let i=0;i<16;i++){const a=Math.random()*6.28,s=1+Math.random()*3;ps.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:30,c:i%2?'#5ff2ff':'#ffd84f'})}}
+
+function upd(){T++;ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.l--});ps=ps.filter(p=>p.l>0);if(flash>0)flash--;
+ if(S_!=='play')return;
+ const ax=(K.l?-1:0)+(K.r?1:0);P.vx=ax*3.4;if(ax)P.f=ax;
+ if(K.j&&P.on){P.vy=-12.5;P.on=0;snd('j')}
+ P.vy=Math.min(P.vy+.6,14);
+ P.x+=P.vx;P.x=Math.max(0,Math.min(lv.w-P.w,P.x));
+ for(const p of lv.p)if(hit(P,p)){P.vx>0?P.x=p[0]-P.w:P.x=p[0]+p[2]}
+ P.y+=P.vy;P.on=0;
+ for(const p of lv.p)if(hit(P,p)){if(P.vy>0){P.y=p[1]-P.h;P.on=1;P.vy=0}else{P.y=p[1]+p[3];P.vy=0}}
+ const hb={x:P.x+5,y:P.y+8,w:P.w-10,h:P.h-8};
+ for(const s of lv.s)if(hit(hb,[s[0]+4,s[1]+4,s[2]-8,12])){die();return}
+ for(const e of lv.e){if(e.d)continue;e.x+=e.v;if(e.x<e.min||e.x>e.max)e.v*=-1;if(hit(P,[e.x,e.y,28,28])){if(P.vy>0&&P.y+P.h-P.vy<=e.y+10){e.d=1;P.vy=-9;P.on=0;snd('st');burst(e.x+14,e.y+14)}else{die();return}}}
+ if(P.x>lv.ck&&lv.sx<lv.ck){lv.sx=lv.ck;toast('🚩 บันทึกจุดเช็กพอยต์แล้ว');snd('u')}
+ if(P.y>480){die();return}
+ for(const c of cr)if(!c.g&&Math.abs(P.x+12-c.x)<22&&Math.abs(P.y+16-c.y)<28){c.g=1;ncr++;score+=10;hud();snd('c');burst(c.x,c.y);if(ncr==3){toast('🔓 ประตูปลดล็อกแล้ว! ไปที่ประตูเลย');}else toast('+10 คะแนน')}
+ if(hit(P,[lv.d,300,44,60])){if(ncr>=3)quiz();else if(T%40==0)toast('🔒 ต้องเก็บคริสตัลให้ครบ 3 ชิ้นก่อน')}
+ cam=Math.max(0,Math.min(lv.w-W,P.x-W/2))}
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function bg(){const l=lv||L[0],g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,l.b[0]);g.addColorStop(1,l.b[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#fff';for(let i=0;i<40;i++){ctx.globalAlpha=.4+.4*Math.sin(T/30+i);ctx.fillRect(((i*97-cam*.1*(1+i%3*.4))%W+W)%W,(i*53)%240,2,2)}
+ ctx.globalAlpha=.22;ctx.strokeStyle=l.wc;ctx.lineWidth=3;
+ for(let k=0;k<3;k++){ctx.beginPath();for(let x=0;x<=W;x+=8){const y=250+k*35+Math.sin((x+cam*(.3+k*.1))/(l.wl*(1+k*.35)/6.28)+T/25)*l.am;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+ if(l.pt){ctx.fillStyle=l.wc;ctx.shadowColor=l.wc;ctx.shadowBlur=10;ctx.globalAlpha=.6;for(let i=0;i<14;i++){ctx.beginPath();ctx.arc(((i*71+T*(1+i%3)*.8-cam*.2)%W+W)%W,60+(i*37)%220,3.5,0,6.28);ctx.fill()}ctx.shadowBlur=0}
+ if(l.sl){ctx.globalAlpha=.35;ctx.fillStyle='#fff';ctx.fillRect(430,20,6,95);ctx.fillRect(430,135,6,50);ctx.fillRect(430,205,6,95);
+  for(let y=30;y<290;y+=5){ctx.globalAlpha=.4*Math.cos((y-160)/13)**2;ctx.fillRect(520,y,36,4)}}
+ ctx.globalAlpha=1}
+function draw(){ctx.clearRect(0,0,W,H);bg();if(!lv)return;
+ ctx.save();ctx.translate(-cam,0);
+ for(const p of lv.p){ctx.fillStyle='#232c7a';rr(p[0],p[1],p[2],p[3],5);ctx.fillStyle=lv.wc;ctx.fillRect(p[0]+3,p[1],p[2]-6,4)}
+ ctx.fillStyle='#ff5c7a';for(const s of lv.s)for(let x=s[0];x<s[0]+s[2];x+=16){ctx.beginPath();ctx.moveTo(x,s[1]+16);ctx.lineTo(x+8,s[1]);ctx.lineTo(x+16,s[1]+16);ctx.fill()}
+ const fx=lv.ck;ctx.fillStyle='#fff';ctx.fillRect(fx,310,3,50);ctx.fillStyle=lv.sx>=fx?'#52f59a':'#ffd84f';ctx.beginPath();ctx.moveTo(fx+3,312);ctx.lineTo(fx+30,322);ctx.lineTo(fx+3,332);ctx.fill();
+ for(const e of lv.e){if(e.d)continue;const b=Math.sin(T/6+e.x)*2,g=Math.sign(e.v)*1.5;ctx.shadowColor='#c58bff';ctx.shadowBlur=10;ctx.fillStyle='#a45cff';ctx.beginPath();ctx.ellipse(e.x+14,e.y+18-b/2,15,12+b,0,0,6.28);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e.x+9,e.y+14,4,0,6.28);ctx.arc(e.x+20,e.y+14,4,0,6.28);ctx.fill();ctx.fillStyle='#220a50';ctx.beginPath();ctx.arc(e.x+10+g,e.y+14,2,0,6.28);ctx.arc(e.x+21+g,e.y+14,2,0,6.28);ctx.fill()}
+ const ok=ncr>=3,d=lv.d;ctx.shadowColor=ok?'#52f59a':'#ff6b6b';ctx.shadowBlur=16;ctx.fillStyle=ok?'#1e8f5a':'#8f2a3a';rr(d,300,44,60,[22,22,4,4]);ctx.shadowBlur=0;ctx.fillStyle=ok?'#52f59a':'#ff6b6b';rr(d+6,308,32,52,[16,16,2,2]);ctx.fillStyle='#0a1040';ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText(ok?'🚪':'🔒',d+22,340);
+ for(const c of cr){if(c.g)continue;const y=c.y+Math.sin(T/15+c.x)*3;ctx.shadowColor='#6ff';ctx.shadowBlur=14;ctx.fillStyle='#5ff2ff';ctx.beginPath();ctx.moveTo(c.x,y-14);ctx.lineTo(c.x+10,y);ctx.lineTo(c.x,y+14);ctx.lineTo(c.x-10,y);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fffa';ctx.beginPath();ctx.moveTo(c.x,y-14);ctx.lineTo(c.x+10,y);ctx.lineTo(c.x,y);ctx.fill()}
+ for(const p of ps){ctx.globalAlpha=p.l/30;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,4,4)}ctx.globalAlpha=1;
+ const m=P.vx&&P.on?Math.sin(T/3)*3:0;ctx.save();ctx.translate(P.x+12,P.y+(P.on?0:-1));ctx.scale(P.f,1);
+ ctx.fillStyle='#ff9f43';rr(-17,14,9,14,3);
+ ctx.fillStyle='#4f5bd5';rr(-8,27,8,5+m*.4,2);rr(1,27,8,5-m*.4,2);
+ ctx.fillStyle='#f2f5ff';rr(-9,14,18,15,5);ctx.fillStyle='#ff6ad5';rr(-3,19,6,4,2);
+ ctx.fillStyle='#f2f5ff';ctx.beginPath();ctx.arc(0,9,12,0,6.28);ctx.fill();
+ ctx.fillStyle='#14226b';ctx.beginPath();ctx.ellipse(3,9,8.5,6.5,0,0,6.28);ctx.fill();ctx.fillStyle='#8ff';ctx.globalAlpha=.7;ctx.beginPath();ctx.ellipse(6,6.5,3,1.8,-.4,0,6.28);ctx.fill();ctx.globalAlpha=1;
+ ctx.strokeStyle='#f2f5ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(0,-8);ctx.stroke();ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.arc(0,-9,2.5,0,6.28);ctx.fill();
+ ctx.restore();ctx.restore();
+ if(flash){ctx.fillStyle='rgba(255,60,90,'+flash/30+')';ctx.fillRect(0,0,W,H)}}
+
+let last=0,acc=0;function loop(t){acc+=Math.min(50,t-last);last=t;while(acc>=16.67){upd();acc-=16.67}draw();requestAnimationFrame(loop)}
+
+const kmap={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'j',w:'j',W:'j',' ':'j'};
+addEventListener('keydown',e=>{const k=kmap[e.key];if(k){K[k]=1;if(S_==='play')e.preventDefault()}});
+addEventListener('keyup',e=>{const k=kmap[e.key];if(k)K[k]=0});
+addEventListener('blur',()=>K.l=K.r=K.j=0);
+function bind(id,k){const b=$(id);b.onpointerdown=e=>{K[k]=1;e.preventDefault()};['pointerup','pointercancel','pointerleave'].forEach(ev=>b['on'+ev]=()=>K[k]=0);b.oncontextmenu=e=>e.preventDefault()}
+bind('bl','l');bind('br','r');bind('bj','j');
+$('bm').onclick=()=>{M=!M;$('bm').textContent=M?'🔇':'🔊'};
+menu();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
